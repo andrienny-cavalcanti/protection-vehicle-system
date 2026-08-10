@@ -1,0 +1,32 @@
+{
+    "vehicles": [
+        {
+            "cylinder_capacity": 0,
+            "doors": 4,
+            "model": "Volkswagen T-Cross",
+            "plate": "ABC-1234",
+            "type": "car",
+            "version": 1,
+            "year": 2024
+        },
+        {
+            "cylinder_capacity": 0,
+            "doors": 4,
+            "model": "Toyota Corolla",
+            "plate": "DEF-5678",
+            "type": "car",
+            "version": 1,
+            "year": 2022
+        },
+        {
+            "cylinder_capacity": 500,
+            "doors": 0,
+            "model": "Honda CB 500",
+            "plate": "XYZ-5678",
+            "type": "motorcycle",
+            "version": 1,
+            "year": 2023
+        }
+    ],
+    "version": 1
+}

@@ -1,0 +1,23 @@
+# Build CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+Makefile
+
+# VS Code
+.vscode/
+
+# Executáveis
+*.exe
+*.out
+
+# Logs e temporários
+*.log
+*.tmp
+
+# Sistema
+.DS_Store
+Thumbs.db
