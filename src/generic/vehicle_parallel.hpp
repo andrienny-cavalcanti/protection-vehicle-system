@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <future>
+#include <mutex>
 #include <vector>
 
 #include "vehicle.hpp"
@@ -17,54 +18,49 @@ inline parallel_calculation_result
 calculate_parallel_protection_values(
     const std::vector<const Vehicle*>& vehicles
 ) {
-    std::vector<std::future<double>> futures;
+    parallel_calculation_result result{0.0, 0};
+    std::mutex result_mutex;
+    std::vector<std::future<void>> futures;
 
     futures.reserve(vehicles.size());
 
     /*
-     * Cada veículo é processado de forma independente
-     * em uma tarefa assíncrona.
+     * Cada veiculo e processado de forma independente.
+     * A unica parte compartilhada e o resultado agregado,
+     * protegido por mutex.
      */
     for (const Vehicle* vehicle : vehicles) {
 
         futures.push_back(
             std::async(
                 std::launch::async,
-                [vehicle]() {
+                [vehicle, &result, &result_mutex]() {
 
                     if (vehicle == nullptr) {
-                        return 0.0;
+                        return;
                     }
 
-                    return vehicle->calculate_protection_value();
+                    const double partial_value =
+                        vehicle->calculate_protection_value();
+
+                    std::lock_guard<std::mutex> lock(result_mutex);
+
+                    result.total_value += partial_value;
+                    ++result.processed_count;
                 }
             )
         );
     }
 
     /*
-     * Os resultados são coletados posteriormente.
-     *
-     * A agregação ocorre nesta thread, após future.get(),
-     * evitando acesso concorrente ao acumulador.
+     * future.get() aguarda todas as tarefas e tambem
+     * propaga qualquer excecao produzida por uma tarefa.
      */
-    double total_value = 0.0;
-    std::size_t processed_count = 0;
-
     for (auto& future : futures) {
-
-        const double partial_value =
-            future.get();
-
-        total_value += partial_value;
-
-        ++processed_count;
+        future.get();
     }
 
-    return {
-        total_value,
-        processed_count
-    };
+    return result;
 }
 
 #endif

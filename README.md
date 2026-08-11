@@ -322,6 +322,23 @@ Isso permite detectar incompatibilidades de tipos durante a compilação.
 
 ---
 
+## Demonstração de violação do Concept
+
+O projeto também possui um exemplo separado em `examples/concept_violation.cpp`.
+Esse arquivo tenta instanciar `calculate_total_protection_value()` com `int`, que não possui `calculate_protection_value()`.
+
+A compilação proposital desse arquivo deve falhar com uma mensagem indicando que `int` não satisfaz o Concept `calculable_vehicle`, demonstrando uma falha de compilação clara e relacionada à restrição declarada.
+
+Exemplo:
+
+```bash
+g++ -std=c++20 -Isrc examples/concept_violation.cpp -o build/concept_violation
+```
+
+O erro de compilação é esperado nesse comando. O exemplo não faz parte do executável principal.
+
+---
+
 ## Ranges
 
 O projeto também utiliza operações de `std::ranges` para construir pipelines de processamento.
@@ -404,16 +421,19 @@ Search error: Vehicle with plate 'NOT-FOUND' was not found.
 
 ## Hierarquia de Exceções
 
-O projeto possui erros de domínio próprios.
+O projeto possui uma hierarquia própria de exceções de domínio, com a base `domain_error` e exceções específicas como `invalid_vehicle_error`, `vehicle_not_found_error` e `invalid_contract_error`.
+
+As exceções específicas são lançadas em condições reais: dados inválidos de veículo geram `invalid_vehicle_error`, enquanto a operação `require_vehicle_by_plate()` gera `vehicle_not_found_error` quando a placa não existe.
 
 Exemplo:
 
 ```text
 Exception hierarchy:
-Caught by domain_error: Vehicle data is invalid.
+Caught by domain_error: Vehicle plate cannot be empty.
+Caught missing vehicle by domain_error: Vehicle with plate 'ZZZ-9999' was not found.
 ```
 
-Isso permite separar erros relacionados às regras do domínio dos demais erros da aplicação.
+O `main.cpp` captura as exceções específicas pela classe base `domain_error`, demonstrando polimorfismo também no tratamento de erros.
 
 ---
 
@@ -496,20 +516,15 @@ Total protection value: R$ 585
 
 # 🧵 Concorrência
 
-O projeto demonstra processamento concorrente utilizando recursos da biblioteca padrão.
+O projeto demonstra processamento concorrente utilizando `std::async` e `std::future`.
 
-A implementação utiliza:
+Os valores de proteção de cada veículo podem ser calculados independentemente, pois o cálculo de um veículo não depende do resultado de outro.
 
-```cpp
-std::async
-std::future
-std::mutex
-std::lock_guard
-```
+O resultado agregado é um estado compartilhado entre as tarefas. Por isso, a implementação utiliza `std::mutex` e `std::lock_guard<std::mutex>` para proteger a atualização de `total_value` e `processed_count`.
 
-Os valores de proteção dos veículos podem ser calculados independentemente.
+O `future.get()` é utilizado para aguardar todas as tarefas e coletar suas exceções, garantindo que nenhuma tarefa permaneça em execução antes do retorno da função.
 
-Resultado:
+Resultado esperado:
 
 ```text
 Parallel calculation:
@@ -517,9 +532,17 @@ Processed vehicles: 3
 Total calculated value: R$ 585
 ```
 
-O uso de `std::future` permite recuperar os resultados das tarefas assíncronas.
+## ThreadSanitizer
 
-O `std::mutex` protege o estado compartilhado durante a agregação dos resultados.
+O CMake possui a opção `ENABLE_THREAD_SANITIZER` para executar a aplicação com ThreadSanitizer:
+
+```bash
+cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DENABLE_THREAD_SANITIZER=ON
+cmake --build build-tsan
+./build-tsan/protection_vehicle_system
+```
+
+O teste é considerado limpo quando não houver mensagens de `WARNING: ThreadSanitizer: data race`.
 
 ---
 
@@ -719,6 +742,8 @@ R$ 585
 * **STL**
 * **Git**
 * **GitHub**
+* **Catch2 v3.5.2**
+* **Qt 6 Widgets (opcional)**
 * **Programação Orientada a Objetos**
 
 ---
@@ -847,6 +872,73 @@ O projeto atualmente reúne os seguintes conceitos:
 
 ---
 
+# 🧪 TP3 — Testes Automatizados com Catch2
+
+A Q5 foi implementada com Catch2 v3.5.2 via `FetchContent`, conforme o enunciado. O alvo `testes` é registrado no CTest através de `catch_discover_tests`. A integração usada segue a documentação do Catch2 para `Catch2::Catch2WithMain` e registro automático dos `TEST_CASE`s.
+
+Os testes cobrem:
+
+1. template e concept da Q1;
+2. hierarquia de exceções e `std::optional` da Q2;
+3. round-trip em memória e serialização JSON da Q4;
+4. DIP utilizando `memory_repository`, sem depender de arquivo;
+5. `version` e `type` na persistência JSON.
+
+Para executar:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON
+cmake --build build
+cd build
+ctest --output-on-failure
+```
+
+O enunciado exige pelo menos quatro `TEST_CASE`s e que `ctest --output-on-failure` termine com todos os testes aprovados. fileciteturn1file6L364-L387
+
+---
+
+# 🖥️ TP3 — Interface Gráfica com Qt 6
+
+A Q6 foi implementada como um alvo opcional chamado `gui`. A interface é uma camada fina sobre `protection_application`: a janela não implementa as regras de criação, remoção, cálculo ou persistência dos veículos; ela chama os métodos da camada de aplicação.
+
+A GUI disponibiliza:
+
+- listagem dos veículos;
+- inclusão de carro ou motocicleta;
+- remoção do veículo selecionado;
+- cálculo do total de proteção;
+- botão **Salvar**;
+- botão **Carregar**.
+
+Os botões **Salvar** e **Carregar** utilizam `json_repository` e o arquivo `vehicles_gui.json`, integrando a GUI à serialização da Q4.
+
+A configuração CMake utiliza `find_package(Qt6 REQUIRED COMPONENTS Widgets)`, `qt_standard_project_setup()`, `qt_add_executable()` e `Qt6::Widgets`, estrutura compatível com a documentação oficial do Qt para aplicações Widgets. citeturn0search1turn0search3
+
+Para compilar a GUI em uma máquina que tenha Qt 6 instalado e disponível para o CMake:
+
+```bash
+cmake -S . -B build-qt -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON -DENABLE_QT=ON
+cmake --build build-qt
+```
+
+Depois, execute o alvo `gui` gerado pelo CMake.
+
+**Screenshot exigido pelo enunciado:** o PDF pede que o README contenha um screenshot da janela em execução. fileciteturn1file6L395-L404 Eu não vou declarar esse requisito como concluído sem uma execução real da GUI e uma captura correspondente. Depois de executar `gui`, inclua a captura real no README antes da entrega.
+
+---
+
+# 🧱 SOLID
+
+O projeto aplica os cinco princípios SOLID da seguinte forma:
+
+- **SRP — Single Responsibility Principle:** as responsabilidades foram separadas em componentes específicos. `protection_application` coordena a aplicação, os repositories cuidam do armazenamento, `vehicle_factory` cuida da criação a partir dos registros e os módulos em `generic/` concentram operações genéricas específicas. Uma refatoração importante foi retirar essas responsabilidades do `main.cpp`.
+- **OCP — Open/Closed Principle:** `protection_application` depende de `vehicle_repository`. Isso cria um ponto de extensão para novas formas de armazenamento, como um futuro `csv_repository`, sem alterar a lógica da aplicação.
+- **LSP — Liskov Substitution Principle:** `CarVehicle` e `Motorcycle` implementam o contrato abstrato de `Vehicle` e podem ser utilizados através de `Vehicle*` ou `std::unique_ptr<Vehicle>`.
+- **ISP — Interface Segregation Principle:** `Inspectable` é uma interface pequena e específica para objetos que possuem operação de inspeção. `CarVehicle` implementa essa interface sem obrigar `Motorcycle` a fornecer uma operação que não utiliza.
+- **DIP — Dependency Inversion Principle:** `protection_application` recebe no construtor uma referência para a abstração `vehicle_repository`, podendo trabalhar tanto com `memory_repository` quanto com `json_repository`.
+
+---
+
 # 📚 Organização das Responsabilidades
 
 A organização do projeto busca manter cada componente com uma responsabilidade específica.
@@ -905,7 +997,7 @@ Entre os principais objetivos estão:
 
 # ✅ Status do Projeto
 
-A versão atual encontra-se funcional e compilando com sucesso.
+A implementação contém os requisitos do TP3 e os extras Q5/Q6. A verificação final de build, CTest, ThreadSanitizer e execução da GUI deve ser realizada no ambiente de entrega antes do envio final.
 
 ```text
 [✓] POO
@@ -934,6 +1026,11 @@ A versão atual encontra-se funcional e compilando com sucesso.
 [✓] Factory
 [✓] Application Layer
 [✓] Dependency Inversion
+[✓] Catch2 (Q5 - implementação)
+[✓] Qt 6 GUI (Q6 - implementação)
+[!] CTest / execução completa: verificar no ambiente de entrega
+[!] ThreadSanitizer: executar no ambiente de entrega
+[!] Screenshot real da GUI: inserir após executar a GUI
 [✓] CMake
 [✓] C++20
 ```
@@ -949,3 +1046,27 @@ Além dos fundamentos de Programação Orientada a Objetos, a versão atual demo
 A arquitetura permite que novas funcionalidades e novas formas de armazenamento sejam adicionadas sem modificar desnecessariamente as classes de domínio.
 
 Dessa forma, o projeto representa uma aplicação prática e integrada dos conceitos estudados na disciplina de **Programação Orientada a Objetos**.
+
+## Interface gráfica Qt6 (opcional)
+
+O projeto inclui uma interface desktop em Qt6 na pasta `src/gui/`. A GUI funciona como uma camada fina sobre `protection_application`, reutilizando as regras do domínio e o repositório JSON.
+
+### Recursos da primeira tela
+
+- Dashboard com quantidade de veículos e valor total de proteção;
+- cadastro de carros e motocicletas;
+- remoção do veículo selecionado;
+- atualização do total de proteção;
+- salvar e carregar o estado em `vehicles_gui.json`;
+- mensagens de status e validação por meio das exceções do domínio.
+
+### Compilar a GUI
+
+A GUI é opcional e não altera o build padrão do projeto. É necessário ter Qt6 com o componente Widgets instalado.
+
+```bash
+cmake -B build-qt -G "MinGW Makefiles" -DENABLE_QT=ON -DENABLE_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-qt
+```
+
+O executável da interface será gerado como `gui.exe` dentro da pasta de build.

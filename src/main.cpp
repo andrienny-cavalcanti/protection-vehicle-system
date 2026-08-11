@@ -426,14 +426,37 @@ int main() {
 
     try {
 
-        throw invalid_vehicle_error(
-            "Vehicle data is invalid."
+        // Erro real de validacao: placa vazia.
+        validate_vehicle_data(
+            "",
+            "Veiculo invalido",
+            2026
         );
 
     } catch (const domain_error& error) {
 
         std::cout
             << "Caught by domain_error: "
+            << error.what()
+            << "\n";
+    }
+
+    try {
+
+        // Erro real de recurso ausente: placa inexistente.
+        require_vehicle_by_plate(
+            std::vector<const Vehicle*>{
+                vehicles[0].get(),
+                vehicles[1].get(),
+                vehicles[2].get()
+            },
+            "ZZZ-9999"
+        );
+
+    } catch (const domain_error& error) {
+
+        std::cout
+            << "Caught missing vehicle by domain_error: "
             << error.what()
             << "\n";
     }

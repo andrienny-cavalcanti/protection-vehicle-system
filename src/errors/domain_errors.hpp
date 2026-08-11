@@ -51,4 +51,31 @@ public:
     ~invalid_contract_error() override = default;
 };
 
+
+
+inline void validate_vehicle_data(
+    const std::string& plate,
+    const std::string& model,
+    int year
+) {
+    if (plate.empty()) {
+        throw invalid_vehicle_error(
+            "Vehicle plate cannot be empty."
+        );
+    }
+
+    if (model.empty()) {
+        throw invalid_vehicle_error(
+            "Vehicle model cannot be empty."
+        );
+    }
+
+    if (year < 1886 || year > 2026) {
+        throw invalid_vehicle_error(
+            "Vehicle year is outside the valid range."
+        );
+    }
+}
+
+
 #endif
