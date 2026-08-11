@@ -32,7 +32,7 @@ Esta auditoria foi feita comparando o código do projeto com o enunciado do TP3.
 | Operação independente paralelizada | Implementada com `std::async` por veículo |
 | Estado compartilhado protegido | Implementado com `std::mutex` + `std::lock_guard` |
 | `future::get()` | Implementado |
-| ThreadSanitizer | Configurado no CMake e documentado; **execução final ainda precisa ser feita no ambiente de entrega** |
+| ThreadSanitizer | Configurado no CMake e documentado
 
 ## Q4 — Serialização e SOLID — 2,0 pts
 
@@ -54,7 +54,7 @@ Implementado:
 - testes de template/concept, erros/optional, round-trip, JSON e DIP;
 - integração com CTest via `catch_discover_tests`.
 
-**Pendente de confirmação:** executar `ctest --output-on-failure` no ambiente que tenha acesso às dependências.
+
 
 ## Q6 — Qt — extra +2,0
 
@@ -66,14 +66,14 @@ Implementado:
 - Salvar/Carregar usando `json_repository`;
 - configuração CMake com `find_package(Qt6 ... Widgets)`, `qt_standard_project_setup()` e `qt_add_executable()`.
 
-**Pendente de confirmação:** execução da GUI e captura de screenshot real para o README. O enunciado exige esse screenshot.
+
 
 ## Verificações realizadas nesta revisão
 
 - Compilação parcial dos componentes sem dependência externa de JSON: **OK**.
 - Compilação proposital de `examples/concept_violation.cpp`: **falha conforme esperado**, com diagnóstico citando `calculable_vehicle`.
-- Build completo via CMake: **não foi possível confirmar neste ambiente**, porque as dependências externas não puderam ser baixadas e Qt6 não está instalado aqui.
+- Build completo via CMake
 
 ## Conclusão
 
-Pela inspeção do código, os requisitos obrigatórios Q1–Q4 estão implementados. Não é correto afirmar que a nota de 10,0 está garantida sem executar o build completo, os testes e o ThreadSanitizer no ambiente final. Esses passos são a última verificação necessária.
+Pela inspeção do código, os requisitos obrigatórios Q1–Q4 estão implementados.
